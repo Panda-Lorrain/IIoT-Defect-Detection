@@ -22,7 +22,7 @@ from datetime import datetime
 # ──────────────────────────────────────────────
 # 支持: python train.py  或  python 03_src/train/train.py
 SCRIPT_DIR = Path(__file__).resolve().parent
-PROJECT_ROOT = SCRIPT_DIR.parent.parent  # /mnt/e/IIoT_Competition
+PROJECT_ROOT = SCRIPT_DIR.parent.parent  # 03_src/train -> 03_src -> IIoT_Competition
 
 DATASET_YAML = PROJECT_ROOT / "02_models" / "configs" / "dataset.yaml"
 WEIGHTS_DIR  = PROJECT_ROOT / "02_models" / "weights"
@@ -36,7 +36,7 @@ EPOCHS       = 50
 BATCH        = 16
 IMGSZ        = 640
 DEVICE       = 0              # GPU id, 0 = 第一块 GPU
-WORKERS      = 4
+WORKERS      = 0              # Windows 下设0避免页面文件不足
 PROJECT_NAME = "defect_det"   # ultralytics 内部项目名
 EXPERIMENT   = "yolov8n_baseline"
 
@@ -201,7 +201,7 @@ def main():
 
     print("\n[DONE] 训练流程全部完成!")
     print(f"  最佳权重: {WEIGHTS_DIR / 'best.pt'}")
-    print(f"  训练日志: {LOGS_DIR / EXPERIMENT /}")
+    print(f"  训练日志: {LOGS_DIR / EXPERIMENT}")
 
 
 if __name__ == "__main__":
