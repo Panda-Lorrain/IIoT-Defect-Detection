@@ -137,11 +137,11 @@ def evaluate(model):
     )
 
     # 核心指标
-    box     = metrics.box     # BoxMetrics object
+    box     = metrics.box     # Metric object
     mp      = box.mp          # mean precision
     mr      = box.mr          # mean recall
-    map50   = box.m50         # mAP@0.5
-    map5095 = box.m5095       # mAP@0.5:0.95
+    map50   = box.map50       # mAP@0.5
+    map5095 = box.map         # mAP@0.5:0.95
 
     print("\n" + "=" * 60)
     print("  评估结果汇总")

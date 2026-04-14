@@ -11,10 +11,21 @@ venv/
 node_modules/
 .DS_Store
 Thumbs.db
-01_data/raw/NEU-DET/
-02_models/weights/*.pt
-02_models/logs/*/
+
+# 数据文件（太大不提交）
+01_data/raw/
+01_data/downloads/
+01_data/processed/
+fa031-main/
+
+# 模型文件
+02_models/weights/
+02_models/logs/
+runs/
+
+# 输出
 06_outputs/screenshots/
 *.egg-info/
 dist/
 build/
+train_output.log
