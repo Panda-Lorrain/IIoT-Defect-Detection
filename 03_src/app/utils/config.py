@@ -4,23 +4,16 @@
 import os
 
 # ── 路径配置 ──────────────────────────────────────────────
-# 项目根目录（Windows 和 WSL 兼容）
+# 项目根目录（自动推算，兼容任意克隆位置）
 _PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-
-# Windows 路径（供模型加载等使用）
-WIN_PROJECT_ROOT = "E:/IIoT_Competition"
 
 PATHS = {
     "project_root": _PROJECT_ROOT,
     "model_weights": os.path.join(_PROJECT_ROOT, "02_models", "weights", "best.pt"),
-    "model_weights_win": os.path.join(WIN_PROJECT_ROOT, "02_models", "weights", "best.pt"),
     # 训练日志目录（包含所有实验子目录）
     "training_logs_dir": os.path.join(_PROJECT_ROOT, "02_models", "logs"),
-    "training_logs_dir_win": os.path.join(WIN_PROJECT_ROOT, "02_models", "logs"),
     # 当前默认实验（可配置，留空则自动选择 mAP 最高的）
     "default_experiment": os.environ.get("IIOT_DEFAULT_EXPERIMENT", ""),
-    # 兼容旧引用：training_log 指向具体实验的 results.csv（动态解析）
-    "training_log": os.path.join(_PROJECT_ROOT, "02_models", "logs", "yolov8n_baseline", "results.csv"),
     "val_images": os.path.join(_PROJECT_ROOT, "01_data", "processed", "images", "val"),
     "dataset_config": os.path.join(_PROJECT_ROOT, "02_models", "configs", "dataset.yaml"),
 }

@@ -88,7 +88,6 @@ def generate_mock_data(n_days: int = 30, n_records: int = 2000, seed: int = 42) 
     return df
 
 
-@st.cache_data
 def get_daily_summary(df: pd.DataFrame) -> pd.DataFrame:
     """按天汇总检测数据"""
     df_copy = df.copy()
@@ -101,7 +100,6 @@ def get_daily_summary(df: pd.DataFrame) -> pd.DataFrame:
     return daily
 
 
-@st.cache_data
 def get_defect_distribution(df: pd.DataFrame) -> pd.DataFrame:
     """缺陷类型分布（仅缺陷记录）"""
     defects_df = df[df["defect_type"] != "normal"].copy()

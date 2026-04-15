@@ -2,7 +2,9 @@
 YOLO 模型加载与推理
 """
 import os
+import hashlib
 import numpy as np
+import pandas as pd
 from PIL import Image
 import streamlit as st
 
@@ -11,11 +13,9 @@ from .config import PATHS, DEFECT_CLASSES, CLASS_NAMES_EN, CLASS_COLORS, MODEL_C
 
 def _find_model_path() -> str:
     """查找可用的模型权重路径，优先选择 mAP 最高的实验"""
-    import pandas as pd
-
     logs_dir = PATHS.get("training_logs_dir", "")
     if not logs_dir or not os.path.isdir(logs_dir):
-        # fallback: 原始路径列表
+        # fallback: 候选路径列表
         for p in _fallback_candidates():
             if os.path.isfile(p):
                 return p
@@ -57,16 +57,14 @@ def _fallback_candidates() -> list:
     """返回兼容的候选路径列表"""
     return [
         PATHS["model_weights"],
-        PATHS["model_weights_win"],
+        os.path.join(PATHS["project_root"], "yolov8s.pt"),
         os.path.join(PATHS["project_root"], "yolov8n.pt"),
         os.path.join(PATHS["project_root"], "best.pt"),
     ]
 
 
 def discover_experiments() -> list:
-    """发现所有实验目录，返回 [(name, csv_path, best_pt_path, map50, map50_95), ...]"""
-    import pandas as pd
-
+    """发现所有实验目录，返回实验信息列表"""
     logs_dir = PATHS.get("training_logs_dir", "")
     if not logs_dir or not os.path.isdir(logs_dir):
         return []
@@ -139,8 +137,8 @@ def predict(image: Image.Image, model=None, conf: float = MODEL_CONFIG["conf_thr
     if model is not None:
         try:
             return _predict_real(image, model, conf)
-        except Exception:
-            pass
+        except Exception as e:
+            st.warning(f"推理异常，回退到模拟模式: {e}")
 
     return _predict_mock(image)
 
@@ -176,7 +174,9 @@ def _predict_real(image: Image.Image, model, conf: float) -> list:
 def _predict_mock(image: Image.Image) -> list:
     """模拟推理结果（模型不可用时使用）"""
     w, h = image.size
-    np.random.seed(hash(image.tobytes()) % (2**31))
+    # 使用确定性哈希，保证同一图片在不同进程中结果一致
+    img_hash = int(hashlib.md5(image.tobytes()).hexdigest(), 16) % (2**31)
+    np.random.seed(img_hash)
 
     n_defects = np.random.randint(0, 4)
     detections = []
@@ -210,18 +210,42 @@ def draw_detections(image: Image.Image, detections: list) -> Image.Image:
     使用 PIL（不依赖 cv2）避免额外依赖。
     """
     from PIL import ImageDraw, ImageFont
-    import io
 
     img = image.copy()
     draw = ImageDraw.Draw(img)
 
-    # 尝试加载字体，失败则用默认
-    try:
-        font = ImageFont.truetype("DejaVuSans-Bold.ttf", 16)
-        font_small = ImageFont.truetype("DejaVuSans.ttf", 13)
-    except (IOError, OSError):
-        font = ImageFont.load_default()
-        font_small = font
+    # 按优先级尝试加载字体：Windows 常见字体 → Linux 字体 → 默认
+    font = None
+    font_small = None
+    font_candidates = [
+        ("arial.ttf", 16), ("arialbd.ttf", 16),
+        ("C:/Windows/Fonts/arial.ttf", 16),
+        ("C:/Windows/Fonts/msyh.ttc", 16),
+        ("DejaVuSans-Bold.ttf", 16),
+    ]
+    font_small_candidates = [
+        ("arial.ttf", 13),
+        ("C:/Windows/Fonts/arial.ttf", 13),
+        ("C:/Windows/Fonts/msyh.ttc", 13),
+        ("DejaVuSans.ttf", 13),
+    ]
+    for fname, size in font_candidates:
+        try:
+            font = ImageFont.truetype(fname, size)
+            break
+        except (IOError, OSError):
+            continue
+    for fname, size in font_small_candidates:
+        try:
+            font_small = ImageFont.truetype(fname, size)
+            break
+        except (IOError, OSError):
+            continue
+
+    if font is None:
+        font = ImageFont.load_default(size=16)
+    if font_small is None:
+        font_small = ImageFont.load_default(size=13)
 
     for det in detections:
         x1, y1, x2, y2 = det["bbox"]
@@ -231,10 +255,11 @@ def draw_detections(image: Image.Image, detections: list) -> Image.Image:
         # 绘制边框
         draw.rectangle([x1, y1, x2, y2], outline=color, width=3)
 
-        # 标签背景
-        bbox_text = draw.textbbox((x1, y1 - 20), label, font=font_small)
+        # 标签位置：优先放在框上方，若超出图片则放在框内顶部
+        label_y = max(0, y1 - 20)
+        bbox_text = draw.textbbox((x1, label_y), label, font=font_small)
         draw.rectangle(bbox_text, fill=color)
-        draw.text((x1, y1 - 20), label, fill="white", font=font_small)
+        draw.text((x1, label_y), label, fill="white", font=font_small)
 
     return img
 
@@ -242,3 +267,8 @@ def draw_detections(image: Image.Image, detections: list) -> Image.Image:
 def is_model_available() -> bool:
     """检查模型是否可用"""
     return load_model() is not None
+
+
+def get_active_model_path() -> str:
+    """获取当前活跃模型路径（公开接口）"""
+    return _find_model_path()

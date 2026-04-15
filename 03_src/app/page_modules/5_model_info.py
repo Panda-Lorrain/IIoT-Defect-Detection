@@ -10,18 +10,10 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from utils.config import COLORS, PATHS, MODEL_CONFIG, DEFECT_CLASSES
 from utils.styles import render_section_title, render_metric_card
-from utils.model_loader import is_model_available, _find_model_path, discover_experiments
+from utils.model_loader import is_model_available, get_active_model_path, discover_experiments
 
 
 # ── 辅助函数 ──────────────────────────────────────────
-
-def _to_win_path(posix_path: str) -> str:
-    """将 POSIX 路径转为 Windows 路径（供 Streamlit 在 Windows 读取文件）"""
-    if posix_path.startswith("/mnt/"):
-        drive = posix_path[5].upper()
-        return drive + ":" + posix_path[6:]
-    return posix_path
-
 
 def _load_results_csv(csv_path: str) -> pd.DataFrame:
     """读取并清洗 results.csv"""
@@ -100,7 +92,7 @@ def show():
         render_metric_card("输入尺寸", f"{MODEL_CONFIG['input_size']}×{MODEL_CONFIG['input_size']}", "blue")
         st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
 
-        model_path = _find_model_path()
+        model_path = get_active_model_path()
         model_status = "✅ 已加载" if model_path else "❌ 未找到"
         status_color = "green" if model_path else "red"
         if model_path:
@@ -129,7 +121,7 @@ def show():
 
     if not experiments:
         st.warning("未发现任何训练实验。请确保 02_models/logs/ 下存在包含 results.csv 的子目录。")
-        st.info("预期路径: `E:/IIoT_Competition/02_models/logs/<experiment_name>/results.csv`")
+        st.info(f"预期路径: `{os.path.join(PATHS['training_logs_dir'], '<experiment_name>', 'results.csv')}`")
         return
 
     # 构建对比表格
@@ -387,17 +379,15 @@ def show():
             col_cm1, col_cm2 = st.columns(2)
             with col_cm1:
                 st.markdown("**混淆矩阵**")
-                cm_win = _to_win_path(cm_exp["confusion_matrix"])
                 if os.path.isfile(cm_exp["confusion_matrix"]):
-                    st.image(cm_win, use_column_width=True)
+                    st.image(cm_exp["confusion_matrix"], use_container_width=True)
                 else:
                     st.info("混淆矩阵图片不存在")
 
             with col_cm2:
                 st.markdown("**归一化混淆矩阵**")
                 if os.path.isfile(cm_exp["confusion_matrix_norm"]):
-                    cm_norm_win = _to_win_path(cm_exp["confusion_matrix_norm"])
-                    st.image(cm_norm_win, use_column_width=True)
+                    st.image(cm_exp["confusion_matrix_norm"], use_container_width=True)
                 else:
                     st.info("归一化混淆矩阵图片不存在")
         else:

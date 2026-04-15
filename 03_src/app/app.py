@@ -7,6 +7,7 @@
 import streamlit as st
 import sys
 import os
+import importlib.util
 
 # 将项目根目录和 app 目录加入 path
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -14,6 +15,16 @@ sys.path.insert(0, APP_DIR)
 
 from utils.config import PAGE_CONFIG, PAGES, COLORS
 from utils.styles import inject_styles
+
+
+def _model_ok() -> bool:
+    """快速检查模型是否可用"""
+    from utils.model_loader import is_model_available
+    try:
+        return is_model_available()
+    except Exception:
+        return False
+
 
 # ── 页面配置 ──
 st.set_page_config(**PAGE_CONFIG)
@@ -48,31 +59,86 @@ with st.sidebar:
     selected_key = page_keys[page_titles.index(selected)]
 
     st.markdown("---")
+
+    # ── 系统信息 ──
+    model_status = "✅ 已加载" if _model_ok() else "⚠️ 模拟模式"
+
+    # 动态获取设备信息
+    try:
+        import torch
+        if torch.cuda.is_available():
+            device_info = torch.cuda.get_device_name(0)
+        else:
+            import platform
+            device_info = f"CPU ({platform.processor()})"
+    except ImportError:
+        device_info = "CPU"
+
+    # 动态获取最佳实验信息
+    best_model_info = ""
+    try:
+        from utils.model_loader import discover_experiments
+        experiments = discover_experiments()
+        if experiments:
+            best = max(experiments, key=lambda e: e["map50"])
+            model_name = "YOLOv8s" if "yolov8s" in best["name"] else "YOLOv8n"
+            best_model_info = f"{model_name} · mAP50={best['map50']:.3f}"
+    except Exception:
+        pass
+
     st.markdown(f"""
     <div style="color:{COLORS['text_secondary']}; font-size:12px; padding:8px 0;">
-        <div>YOLOv8 · NEU-DET</div>
-        <div>RTX 4060 · CUDA 12.6</div>
+        <div>模型: {best_model_info or '未训练'}</div>
+        <div>状态: {model_status}</div>
+        <div>数据集: NEU-DET · 6类缺陷</div>
+        <div>设备: {device_info}</div>
     </div>
     """, unsafe_allow_html=True)
 
 
-# ── 路由到对应页面 ──
+# ── 页面模块映射 ──
+_PAGE_FILES = {
+    "dashboard":  "1_dashboard.py",
+    "detection":  "2_detection.py",
+    "analytics":  "3_analytics.py",
+    "alerts":     "4_alerts.py",
+    "model_info": "5_model_info.py",
+    "deploy":     "6_deploy.py",
+}
+
+
 def _load_page(name: str):
-    """动态加载页面模块并调用 show()"""
-    page_map = {
-        "dashboard":  "pages.1_dashboard",
-        "detection":  "pages.2_detection",
-        "analytics":  "pages.3_analytics",
-        "alerts":     "pages.4_alerts",
-        "model_info": "pages.5_model_info",
-        "deploy":     "pages.6_deploy",
-    }
-    module_name = page_map.get(name)
-    if module_name:
-        mod = __import__(module_name, fromlist=["show"])
-        mod.show()
-    else:
+    """通过 importlib 动态加载页面模块并调用 show()"""
+    filename = _PAGE_FILES.get(name)
+    if not filename:
         st.error(f"未知页面: {name}")
+        return
+
+    filepath = os.path.join(APP_DIR, "page_modules", filename)
+    if not os.path.isfile(filepath):
+        st.error(f"页面文件不存在: {filepath}")
+        return
+
+    try:
+        spec = importlib.util.spec_from_file_location(
+            f"page_modules.{name}", filepath,
+            submodule_search_locations=[]
+        )
+        mod = importlib.util.module_from_spec(spec)
+        # 注入全局路径
+        if APP_DIR not in sys.path:
+            sys.path.insert(0, APP_DIR)
+        spec.loader.exec_module(mod)
+
+        if hasattr(mod, "show"):
+            mod.show()
+        else:
+            st.error(f"页面模块 {name} 缺少 show() 函数")
+    except Exception as e:
+        st.error(f"加载页面 '{name}' 时出错: {e}")
+        with st.expander("📋 详细错误信息"):
+            import traceback
+            st.code(traceback.format_exc())
 
 
 _load_page(selected_key)
