@@ -13,9 +13,7 @@ node_modules/
 Thumbs.db
 
 # 数据文件（太大不提交）
-01_data/raw/
-01_data/downloads/
-01_data/processed/
+01_data/
 fa031-main/
 
 # 模型文件
