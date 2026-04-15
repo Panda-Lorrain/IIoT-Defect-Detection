@@ -49,20 +49,21 @@ EXPERIMENTS = [
     ('yolov8n_highres',    80, 0.679, 0.305),
     ('yolov8n_aug_mild',   54, 0.711, 0.394),
     ('yolov8n_augmented',  55, 0.734, 0.397),
-    ('yolov8n_long',      143, 0.737, 0.412),
+    ('yolov8n_long',      143, 0.748, 0.423),
     ('yolov8s_baseline',   80, 0.749, 0.423),
-    ('yolov8s_long',      150, 0.739, 0.405),
-    ('yolov8s_aug',        60, 0.746, 0.409),
+    ('yolov8s_long',      150, 0.741, 0.411),
+    ('yolov8s_aug',        84, 0.754, 0.421),
+    ('yolov8s_noaug',      49, 0.545, 0.271),
 ]
 
-# Per-class AP 数据（最佳模型 yolov8s_baseline）
+# Per-class AP 数据（最佳模型 yolov8s_aug）
 PER_CLASS_AP = {
-    'crazing':        0.381,
-    'inclusion':      0.807,
-    'patches':        0.901,
-    'pitted_surface': 0.784,
-    'rolled_in_scale':0.700,
-    'scratches':      0.929,
+    'crazing':        0.418,
+    'inclusion':      0.824,
+    'patches':        0.914,
+    'pitted_surface': 0.804,
+    'rolled_in_scale':0.662,
+    'scratches':      0.904,
 }
 
 # ============================================================
@@ -174,7 +175,7 @@ def plot_experiment_comparison():
     
     # 添加副标题
     fig.text(0.5, 0.01,
-             '数据集: NEU-DET 钢材缺陷  |  模型: YOLOv8n/s  |  最佳: yolov8s_baseline (mAP50=0.749)',
+             '数据集: NEU-DET 钢材缺陷  |  模型: YOLOv8n/s  |  最佳: yolov8s_aug (mAP50=0.754)',
              ha='center', fontsize=10, color='#8b949e', style='italic')
     
     plt.tight_layout(rect=[0, 0.04, 1, 1])
@@ -189,10 +190,10 @@ def plot_experiment_comparison():
 # 图表 2: 最佳模型训练曲线
 # ============================================================
 def plot_best_model_curves():
-    """读取 yolov8s_baseline 的 results.csv，绘制 loss 和 mAP 曲线"""
+    """读取 yolov8s_aug 的 results.csv，绘制 loss 和 mAP 曲线"""
     print("\n[2/3] 生成最佳模型训练曲线 ...")
     
-    csv_path = os.path.join(LOGS_DIR, 'yolov8s_baseline', 'results.csv')
+    csv_path = os.path.join(LOGS_DIR, 'yolov8s_aug', 'results.csv')
     if not os.path.exists(csv_path):
         print(f"  [ERROR] 未找到: {csv_path}")
         return
@@ -203,7 +204,7 @@ def plot_best_model_curves():
     epochs = df['epoch'].values
     
     fig, axes = plt.subplots(2, 2, figsize=(18, 12))
-    fig.suptitle('最佳模型训练曲线 — yolov8s_baseline',
+    fig.suptitle('最佳模型训练曲线 — yolov8s_aug',
                  fontsize=20, fontweight='bold', color=ACCENT_COLOR, y=0.98)
     
     plot_configs = [
@@ -347,7 +348,7 @@ def plot_per_class_radar():
     ax.plot(angles, [mean_ap] * len(angles), '--', color=COLORS['yellow'],
             linewidth=1.5, alpha=0.6, label=f'mAP50 = {mean_ap:.3f}')
     
-    ax.set_title('各类别检测性能 — yolov8s_baseline\nPer-class AP (mAP50)',
+    ax.set_title('各类别检测性能 — yolov8s_aug\nPer-class AP (mAP50)',
                  fontsize=18, fontweight='bold', color=ACCENT_COLOR,
                  pad=30, y=1.08)
     

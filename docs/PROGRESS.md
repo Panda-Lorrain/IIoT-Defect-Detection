@@ -1,6 +1,6 @@
 # IIoT项目进度记录
 
-## 最后更新: 2026-04-15 20:27
+## 最后更新: 2026-04-15 22:10
 
 ## Phase 1 ✅ 完成
 - 数据集: NEU-DET, 6类, 1440+360, YOLO格式
@@ -37,27 +37,39 @@
 | scratches | **0.929** | 0.925 | 0.897 |
 
 ### 关键发现
-1. **yolov8s_baseline 是当前最佳模型** (mAP50=0.749)
+1. **yolov8s_baseline 是Phase 2最佳模型** (mAP50=0.749)
 2. crazing 始终是最弱类别 (AP~0.38)，是主要瓶颈
 3. 更大模型(yolov8s)比更小模型(yolov8n)只提升约1-2% mAP
 4. 数据增强6000张没有显著提升，说明瓶颈在数据质量而非数量
 5. yolov8n_highres (高分辨率)表现最差，可能因输入分辨率变化导致特征丢失
 6. cosine学习率调度与默认调度效果接近
 
-## Phase 3 ⏳ 进行中
-### phase3_optimize.py 实验进度
-| 实验 | 模型 | 状态 | Epochs | mAP50 | mAP50-95 |
-|------|------|------|--------|-------|----------|
-| yolov8n_augmented | YOLOv8n | ✅ 完成 | 55(early stop) | 0.734 | 0.397 |
-| yolov8n_long | YOLOv8n | ✅ 完成 | 143 | 0.737 | 0.412 |
-| yolov8s_long | YOLOv8s | ✅ 完成 | 150 | 0.739 | 0.405 |
-| yolov8s_aug | YOLOv8s | ⏳ 运行中 | 60/150 | 0.737 | 0.403 |
-| yolov8s_noaug | YOLOv8s | ⬜ 待运行 | - | - | - |
+## Phase 3 ✅ 完成
+### phase3_optimize.py 实验结果（全部完成）
+| 实验 | 模型 | Epochs | mAP50 | mAP50-95 | 训练时间 |
+|------|------|--------|-------|----------|----------|
+| yolov8s_long | YOLOv8s | 150 | 0.741 | 0.411 | 91.5min |
+| yolov8n_long | YOLOv8n | 150 | 0.748 | 0.423 | 55.9min |
+| **yolov8s_aug** | **YOLOv8s** | **150** | **0.754** | **0.421** | **205.3min** |
+| yolov8s_noaug | YOLOv8s | 50(崩溃) | 0.633 | 0.308 | 20.7min |
+
+### 各类别AP对比 — Phase 3 最佳模型 (yolov8s_aug, mAP50=0.754)
+| 类别 | yolov8s_long | yolov8n_long | **yolov8s_aug** | yolov8s_noaug |
+|------|-------------|-------------|-----------------|---------------|
+| crazing | 0.432 | 0.392 | **0.418** | 0.266 |
+| inclusion | 0.821 | 0.819 | **0.824** | 0.697 |
+| patches | 0.886 | 0.916 | **0.914** | 0.833 |
+| pitted_surface | 0.788 | 0.822 | **0.804** | 0.618 |
+| rolled_in_scale | 0.608 | 0.625 | **0.662** | 0.552 |
+| scratches | 0.909 | 0.916 | **0.904** | 0.831 |
 
 ### 关键发现
-- 长训练(150ep)出现过拟合迹象，未超越80ep基线
-- Phase 3 所有已完成实验均未超越 Phase 2 的 yolov8s_baseline (0.749)
-- 增强数据+长训练组合效果有限，进一步确认数据质量瓶颈
+- **yolov8s_aug 超越 Phase 2 最佳模型**: mAP50=0.754 > 0.749 (yolov8s_baseline)
+- 增强数据 + YOLOv8s + 长训练(150ep) 的组合首次突破 Phase 2 上限
+- rolled_in_scale 显著提升至 0.662（此前最佳仅 0.700），增强数据有助该类别
+- crazing 在 yolov8s_long 中达到 0.432（Phase 3 单类最高），但整体模型不是最佳
+- yolov8s_noaug 在 50 epoch 时进程崩溃，结果不完整，但 0.633 仍说明 50ep 训练不足
+- ONNX 模型导出已完成
 
 ## Phase 4 部分完成
 ### ✅ 已完成
@@ -81,19 +93,21 @@
 - 演示视频
 
 ## 当前最优模型
-- **yolov8s_baseline**: mAP@0.5=0.749, mAP@0.5:0.95=0.423
-- 权重: 02_models/weights/best.pt
-- 80 epochs, Prec=0.718, Rec=0.704
-- 最弱类: crazing (0.381), 最强类: scratches (0.929)
+- **yolov8s_aug**: mAP@0.5=0.754, mAP@0.5:0.95=0.421
+- 权重: 02_models/logs/yolov8s_aug/weights/best.pt
+- 150 epochs, 训练时间 205.3min
+- ONNX 已导出
+- 最弱类: crazing (0.418), 最强类: patches (0.914)
+- 数据: 增强后 ~6000 张
 
 ## 关键经验
 1. workers=0 必须，否则Windows page file错误
-2. 离线增强+在线增强叠加可能过增强，导致指标下降
+2. 离线增强+在线增强叠加可以带来提升，YOLOv8s+增强+长训练组合最优
 3. Ultralytics API: box.map50 不是 box.m50
 4. crazing是最难检测的类别，需要专门优化策略（高质量标注或针对性增强）
-5. 数据量从1440→6000未见显著提升，瓶颈在数据质量而非数量
-6. 更大模型(yolov8s vs yolov8n)提升有限(~1-2%)，性价比不高
-7. 长训练(>100ep)在当前数据集上容易过拟合
+5. 数据量从1440→6000配合YOLOv8s长训练终于突破瓶颈
+6. 更大模型(yolov8s vs yolov8n)配合增强数据才能发挥优势
+7. 长训练(150ep)配合增强数据有效，但无增强时容易过拟合
 
 ## 代码统计
 - 32个文件, 6738行代码

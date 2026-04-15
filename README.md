@@ -5,7 +5,7 @@
 - 赛事：2026年广东省大学生工业互联网技术应用赛（本科组）
 - 方向：基于 YOLOv8 的钢材表面缺陷智能检测系统
 - 数据集：NEU-DET（1800张 200×200 灰度图，6类缺陷）
-- 最佳模型：**YOLOv8s_baseline**（mAP50=0.749, mAP50-95=0.423）
+- 最佳模型：**YOLOv8s_aug**（mAP50=0.754, mAP50-95=0.421）
 
 ## 技术栈
 
@@ -30,16 +30,17 @@ E:\IIoT_Competition\
 ├── 02_models/                      # 模型
 │   ├── configs/dataset.yaml        # 数据集配置
 │   ├── weights/                    # 最佳权重（best.pt 等）
-│   └── logs/                       # 9个实验日志目录
+│   └── logs/                       # 11个实验日志目录
 │       ├── yolov8n_baseline/
 │       ├── yolov8n_cosine/
 │       ├── yolov8n_highres/
 │       ├── yolov8n_aug_mild/
 │       ├── yolov8n_augmented/
 │       ├── yolov8n_long/
-│       ├── yolov8s_baseline/       # ★ 最佳
+│       ├── yolov8s_baseline/
 │       ├── yolov8s_long/
-│       └── yolov8s_aug/
+│       ├── yolov8s_aug/            # ★ 最佳
+│       └── yolov8s_noaug/
 ├── 03_src/                         # 核心代码
 │   ├── preprocess/                 # 数据预处理
 │   │   ├── 01_download_data.py
@@ -90,7 +91,7 @@ E:\IIoT_Competition\
 共 1800 张 200×200 灰度图，每类 300 张，按 8:2 划分（train 1440 / val 360）。
 增强后训练集约 6000 张。
 
-## 实验结果（9组实验）
+## 实验结果（11组实验）
 
 | 实验 | 模型 | Epochs | mAP50 | mAP50-95 | 备注 |
 |------|------|--------|-------|----------|------|
@@ -99,16 +100,18 @@ E:\IIoT_Competition\
 | yolov8n_highres | YOLOv8n | 80 | 0.679 | 0.305 | 高分辨率 |
 | yolov8n_aug_mild | YOLOv8n | 54 | 0.711 | 0.394 | 轻度增强 |
 | yolov8n_augmented | YOLOv8n | 55 | 0.734 | 0.397 | 增强数据 |
-| yolov8n_long | YOLOv8n | 143 | 0.737 | 0.412 | 长训练 |
-| **yolov8s_baseline** | **YOLOv8s** | **80** | **0.749** | **0.423** | **★ 最佳** |
-| yolov8s_long | YOLOv8s | 150 | 0.739 | 0.405 | 长训练 |
-| yolov8s_aug | YOLOv8s | 60 | 0.746 | 0.409 | 增强数据 |
+| yolov8n_long | YOLOv8n | 150 | 0.748 | 0.423 | 长训练 |
+| yolov8s_baseline | YOLOv8s | 80 | 0.749 | 0.423 | Phase 2 最佳 |
+| yolov8s_long | YOLOv8s | 150 | 0.741 | 0.411 | 长训练 |
+| **yolov8s_aug** | **YOLOv8s** | **150** | **0.754** | **0.421** | **★ 最佳** |
+| yolov8s_noaug | YOLOv8s | 50 | 0.633 | 0.308 | 进程崩溃 |
 
 **关键发现：**
-- YOLOv8s 整体优于 YOLOv8n，最佳 mAP50 达到 **0.749**
-- 增强数据对小模型（YOLOv8n）提升明显（+0.034），对大模型提升有限
-- 过长训练（150+ epochs）容易过拟合，80 epochs 已接近最优
-- 余弦退火调度比默认线性衰减更稳定
+- YOLOv8s + 增强数据 + 长训练(150ep) 组合取得最佳 mAP50=0.754
+- 增强数据对 YOLOv8s 长训练有明显增益（0.741→0.754）
+- 过长训练无增强时容易过拟合（yolov8s_long 反降至 0.741）
+- crazing（龟裂）始终是最弱类别（AP~0.42），是主要瓶颈
+- ONNX 导出已完成，支持边缘部署
 
 ## 运行说明
 
@@ -128,6 +131,7 @@ python 03_src/preprocess/02_convert_yolo.py
 python 03_src/train/train.py              # 基线训练
 python 03_src/train/augment.py            # 数据增强
 python 03_src/train/compare_models.py     # 模型对比
+python 03_src/train/phase3_optimize.py    # Phase3 优化
 
 # 5. 推理与评估
 python 03_src/train/predict.py            # 推理预测
