@@ -64,7 +64,7 @@ def check_dependencies():
 
 def find_dataset_yaml():
     """查找数据集配置文件，优先使用增强版"""
-    aug_yaml = CONFIGS_DIR / "dataset_augmented.yaml"
+    aug_yaml = PROJECT_ROOT / "01_data" / "augmented" / "dataset_augmented.yaml"
     base_yaml = CONFIGS_DIR / "dataset.yaml"
 
     if aug_yaml.exists():
@@ -136,8 +136,8 @@ def evaluate_model(model, model_cfg):
     result = {
         "name": model_cfg["name"],
         "experiment": model_cfg["experiment"],
-        "map50": float(box.m50),
-        "map50_95": float(box.m5095),
+        "map50": float(box.map50),
+        "map50_95": float(box.map),
         "precision": float(box.mp),
         "recall": float(box.mr),
     }

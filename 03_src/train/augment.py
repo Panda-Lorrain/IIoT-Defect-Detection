@@ -80,7 +80,7 @@ def count_class_labels(label_dir: Path) -> dict:
         for line in lines:
             parts = line.strip().split()
             if parts:
-                cls_id = int(parts[0])
+                cls_id = int(float(parts[0]))
                 if 0 <= cls_id < len(CLASSES):
                     counts[CLASSES[cls_id]] += 1
     return counts
@@ -222,7 +222,7 @@ def load_yolo_label(lbl_path: Path):
     for line in text.split("\n"):
         parts = line.strip().split()
         if len(parts) >= 5:
-            cls_id = int(parts[0])
+            cls_id = int(float(parts[0]))
             cx, cy, w, h = float(parts[1]), float(parts[2]), float(parts[3]), float(parts[4])
             bboxes.append([cx, cy, w, h])
             class_labels.append(cls_id)
@@ -233,7 +233,7 @@ def save_yolo_label(lbl_path: Path, bboxes, class_labels):
     """保存 YOLO 格式标注"""
     lines = []
     for cls_id, bbox in zip(class_labels, bboxes):
-        lines.append(f"{cls_id} {bbox[0]:.6f} {bbox[1]:.6f} {bbox[2]:.6f} {bbox[3]:.6f}")
+        lines.append(f"{int(cls_id)} {bbox[0]:.6f} {bbox[1]:.6f} {bbox[2]:.6f} {bbox[3]:.6f}")
     lbl_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 

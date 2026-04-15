@@ -206,8 +206,8 @@ def generate_report(metrics, avg_time, fps):
     report_lines.append("-" * 70)
     report_lines.append(f"  Mean Precision (mP)   : {box.mp:.4f}")
     report_lines.append(f"  Mean Recall    (mR)   : {box.mr:.4f}")
-    report_lines.append(f"  mAP@0.5              : {box.m50:.4f}")
-    report_lines.append(f"  mAP@0.5:0.95         : {box.m5095:.4f}")
+    report_lines.append(f"  mAP@0.5              : {box.map50:.4f}")
+    report_lines.append(f"  mAP@0.5:0.95         : {box.map:.4f}")
     report_lines.append("")
 
     # 各类详情
