@@ -10,20 +10,98 @@ from .config import PATHS, DEFECT_CLASSES, CLASS_NAMES_EN, CLASS_COLORS, MODEL_C
 
 
 def _find_model_path() -> str:
-    """查找可用的模型权重路径"""
-    candidates = [
-        PATHS["model_weights"],
-        PATHS["model_weights_win"],
-        # 兼容旧训练输出路径
-        os.path.join(PATHS["project_root"], "02_models", "logs", "yolov8n_baseline", "weights", "best.pt"),
-        os.path.join(PATHS["project_root"], "02_models", "logs", "yolov8n_augmented", "weights", "best.pt"),
-        os.path.join(PATHS["project_root"], "yolov8n.pt"),
-        os.path.join(PATHS["project_root"], "best.pt"),
-    ]
-    for p in candidates:
+    """查找可用的模型权重路径，优先选择 mAP 最高的实验"""
+    import pandas as pd
+
+    logs_dir = PATHS.get("training_logs_dir", "")
+    if not logs_dir or not os.path.isdir(logs_dir):
+        # fallback: 原始路径列表
+        for p in _fallback_candidates():
+            if os.path.isfile(p):
+                return p
+        return ""
+
+    # 扫描所有实验目录，收集 best.pt 及其 mAP50
+    experiments = []
+    for exp_name in sorted(os.listdir(logs_dir)):
+        exp_dir = os.path.join(logs_dir, exp_name)
+        best_pt = os.path.join(exp_dir, "weights", "best.pt")
+        csv_path = os.path.join(exp_dir, "results.csv")
+        if not os.path.isfile(best_pt) or not os.path.isfile(csv_path):
+            continue
+        try:
+            df = pd.read_csv(csv_path)
+            df.columns = df.columns.str.strip()
+            df = df.dropna(subset=[df.columns[0]])
+            if len(df) == 0:
+                continue
+            last = df.iloc[-1]
+            map50 = float(last.get("metrics/mAP50(B)", 0.0) or 0.0)
+            experiments.append((exp_name, best_pt, map50))
+        except Exception:
+            continue
+
+    if experiments:
+        # 按 mAP50 降序，选择最高
+        experiments.sort(key=lambda x: x[2], reverse=True)
+        return experiments[0][1]
+
+    # fallback
+    for p in _fallback_candidates():
         if os.path.isfile(p):
             return p
     return ""
+
+
+def _fallback_candidates() -> list:
+    """返回兼容的候选路径列表"""
+    return [
+        PATHS["model_weights"],
+        PATHS["model_weights_win"],
+        os.path.join(PATHS["project_root"], "yolov8n.pt"),
+        os.path.join(PATHS["project_root"], "best.pt"),
+    ]
+
+
+def discover_experiments() -> list:
+    """发现所有实验目录，返回 [(name, csv_path, best_pt_path, map50, map50_95), ...]"""
+    import pandas as pd
+
+    logs_dir = PATHS.get("training_logs_dir", "")
+    if not logs_dir or not os.path.isdir(logs_dir):
+        return []
+
+    results = []
+    for exp_name in sorted(os.listdir(logs_dir)):
+        exp_dir = os.path.join(logs_dir, exp_name)
+        if not os.path.isdir(exp_dir):
+            continue
+        csv_path = os.path.join(exp_dir, "results.csv")
+        if not os.path.isfile(csv_path):
+            continue
+        best_pt = os.path.join(exp_dir, "weights", "best.pt")
+        map50, map50_95 = 0.0, 0.0
+        try:
+            df = pd.read_csv(csv_path)
+            df.columns = df.columns.str.strip()
+            df = df.dropna(subset=[df.columns[0]])
+            if len(df) > 0:
+                last = df.iloc[-1]
+                map50 = float(last.get("metrics/mAP50(B)", 0.0) or 0.0)
+                map50_95 = float(last.get("metrics/mAP50-95(B)", 0.0) or 0.0)
+        except Exception:
+            pass
+        results.append({
+            "name": exp_name,
+            "csv_path": csv_path,
+            "best_pt_path": best_pt if os.path.isfile(best_pt) else "",
+            "map50": map50,
+            "map50_95": map50_95,
+            "has_weights": os.path.isfile(best_pt),
+            "confusion_matrix": os.path.join(exp_dir, "confusion_matrix.png"),
+            "confusion_matrix_norm": os.path.join(exp_dir, "confusion_matrix_normalized.png"),
+        })
+    return results
 
 
 @st.cache_resource

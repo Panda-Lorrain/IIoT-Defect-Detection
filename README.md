@@ -4,6 +4,8 @@
 
 - 赛事：2026年广东省大学生工业互联网技术应用赛（本科组）
 - 方向：基于 YOLOv8 的钢材表面缺陷智能检测系统
+- 数据集：NEU-DET（1800张 200×200 灰度图，6类缺陷）
+- 最佳模型：**YOLOv8s_baseline**（mAP50=0.749, mAP50-95=0.423）
 
 ## 技术栈
 
@@ -20,27 +22,57 @@
 
 ```
 E:\IIoT_Competition\
-├── 01_data/                  # 数据集
-│   ├── downloads/            # 原始下载
-│   ├── processed/            # YOLO格式（train 1440 + val 360）
-│   ├── raw/                  # 原始文件
-│   └── annotations/          # 标注文件
-├── 02_models/                # 模型
-│   ├── configs/dataset.yaml  # 数据集配置
-│   ├── weights/              # best.pt, last.pt（git忽略）
-│   └── logs/yolov8n_baseline/# 训练日志 + results.csv
-├── 03_src/                   # 核心代码
-│   ├── preprocess/           # 数据预处理（下载、YOLO格式转换）
-│   ├── train/                # 训练、评估、推理、增强、调优、导出
-│   └── app/                  # Streamlit 可视化应用
-│       ├── app.py            # 主入口
-│       ├── pages/            # 6个功能页面
-│       └── utils/            # 配置、模拟数据、模型加载、样式
-├── 06_outputs/               # 输出产物
-│   ├── screenshots/          # 检测结果图
-│   └── reports/              # 训练报告
+├── 01_data/                        # 数据集
+│   ├── downloads/                  # 原始下载（NEU-DET.zip）
+│   ├── raw/                        # 解压后原始文件
+│   ├── processed/                  # YOLO格式（train 1440 + val 360）
+│   └── augmented/                  # 增强数据（~6000 + 360）
+├── 02_models/                      # 模型
+│   ├── configs/dataset.yaml        # 数据集配置
+│   ├── weights/                    # 最佳权重（best.pt 等）
+│   └── logs/                       # 9个实验日志目录
+│       ├── yolov8n_baseline/
+│       ├── yolov8n_cosine/
+│       ├── yolov8n_highres/
+│       ├── yolov8n_aug_mild/
+│       ├── yolov8n_augmented/
+│       ├── yolov8n_long/
+│       ├── yolov8s_baseline/       # ★ 最佳
+│       ├── yolov8s_long/
+│       └── yolov8s_aug/
+├── 03_src/                         # 核心代码
+│   ├── preprocess/                 # 数据预处理
+│   │   ├── 01_download_data.py
+│   │   └── 02_convert_yolo.py
+│   ├── train/                      # 训练脚本
+│   │   ├── train.py                # 基线训练
+│   │   ├── predict.py              # 推理预测
+│   │   ├── augment.py              # 数据增强
+│   │   ├── compare_models.py       # 模型对比
+│   │   ├── benchmark.py            # 推理速度测试
+│   │   ├── tune.py                 # 超参调优
+│   │   ├── phase3_optimize.py      # Phase3 优化
+│   │   └── generate_plots.py       # 生成可视化图表
+│   └── app/                        # Streamlit 可视化应用
+│       ├── app.py                  # 主入口
+│       ├── pages/                  # 6个功能页面
+│       │   ├── 1_dashboard.py      # 仪表盘
+│       │   ├── 2_detection.py      # 实时检测
+│       │   ├── 3_analytics.py      # 数据分析
+│       │   ├── 4_alerts.py         # 告警系统
+│       │   ├── 5_model_info.py     # 模型信息
+│       │   └── 6_deploy.py         # 部署管理
+│       └── utils/                  # 配置、模型加载、样式
+├── 06_outputs/                     # 输出产物
+│   ├── reports/                    # 训练报告 + 可视化图表
+│   └── screenshots/                # 检测结果图（6类各1张）
+├── docs/                           # 文档
+│   ├── PROJECT_REPORT.md           # 项目报告
+│   ├── PPT_SCRIPT.md               # PPT 演讲稿
+│   ├── PROGRESS.md                 # 开发进度
+│   └── 提交清单.md                  # 提交检查清单
 ├── requirements.txt
-├── PLAN.md                   # 开发计划
+├── PLAN.md                         # 开发计划
 └── README.md
 ```
 
@@ -56,6 +88,27 @@ E:\IIoT_Competition\
 | 5 | scratches | 划痕 | 线性划伤 |
 
 共 1800 张 200×200 灰度图，每类 300 张，按 8:2 划分（train 1440 / val 360）。
+增强后训练集约 6000 张。
+
+## 实验结果（9组实验）
+
+| 实验 | 模型 | Epochs | mAP50 | mAP50-95 | 备注 |
+|------|------|--------|-------|----------|------|
+| yolov8n_baseline | YOLOv8n | 1 | 0.300 | 0.124 | 被中断 |
+| yolov8n_cosine | YOLOv8n | 100 | 0.743 | 0.423 | 余弦退火 |
+| yolov8n_highres | YOLOv8n | 80 | 0.679 | 0.305 | 高分辨率 |
+| yolov8n_aug_mild | YOLOv8n | 54 | 0.711 | 0.394 | 轻度增强 |
+| yolov8n_augmented | YOLOv8n | 55 | 0.734 | 0.397 | 增强数据 |
+| yolov8n_long | YOLOv8n | 143 | 0.737 | 0.412 | 长训练 |
+| **yolov8s_baseline** | **YOLOv8s** | **80** | **0.749** | **0.423** | **★ 最佳** |
+| yolov8s_long | YOLOv8s | 150 | 0.739 | 0.405 | 长训练 |
+| yolov8s_aug | YOLOv8s | 60 | 0.746 | 0.409 | 增强数据 |
+
+**关键发现：**
+- YOLOv8s 整体优于 YOLOv8n，最佳 mAP50 达到 **0.749**
+- 增强数据对小模型（YOLOv8n）提升明显（+0.034），对大模型提升有限
+- 过长训练（150+ epochs）容易过拟合，80 epochs 已接近最优
+- 余弦退火调度比默认线性衰减更稳定
 
 ## 运行说明
 
@@ -71,35 +124,22 @@ python -m pip install -r requirements.txt
 python 03_src/preprocess/01_download_data.py
 python 03_src/preprocess/02_convert_yolo.py
 
-# 4. 基线训练
-python 03_src/train/train.py
+# 4. 训练
+python 03_src/train/train.py              # 基线训练
+python 03_src/train/augment.py            # 数据增强
+python 03_src/train/compare_models.py     # 模型对比
 
-# 5. 推理测试
-python 03_src/train/predict.py
+# 5. 推理与评估
+python 03_src/train/predict.py            # 推理预测
+python 03_src/train/benchmark.py          # 速度测试
 
-# 6. 启动可视化应用
+# 6. 生成报告图表
+python 03_src/train/generate_plots.py
+
+# 7. 启动可视化应用
 streamlit run 03_src/app/app.py
-```
-
-## Phase 2 脚本
-
-```bash
-# 数据增强（1800 → ~6000）
-python 03_src/train/augment.py
-
-# 模型对比（YOLOv8n vs YOLOv8s）
-python 03_src/train/compare_models.py
-
-# 超参调优（3组实验）
-python 03_src/train/tune.py
-
-# ONNX 导出
-python 03_src/train/export.py
-
-# 推理速度测试
-python 03_src/train/benchmark.py
 ```
 
 ## 开发计划
 
-详见 [PLAN.md](./PLAN.md)
+详见 [PLAN.md](./PLAN.md) | 进度见 [docs/PROGRESS.md](./docs/PROGRESS.md) | 报告见 [docs/PROJECT_REPORT.md](./docs/PROJECT_REPORT.md)

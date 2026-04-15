@@ -1,0 +1,63 @@
+======================================================================
+  Phase 2 综合训练报告 - 2026-04-15 14:40
+======================================================================
+  共 4 个实验
+
+  yolov8s_baseline (YOLOv8s 基线 (更大模型))
+    mAP@0.5 = 0.7502
+    mAP@0.5:0.95 = 0.4251
+    Precision = 0.7179
+    Recall = 0.7044
+    Model Size = 21.5 MB
+    Per-class AP@0.5:
+      crazing             : 0.3810
+      inclusion           : 0.8073
+      patches             : 0.9013
+      pitted_surface      : 0.7836
+      rolled_in_scale     : 0.6996
+      scratches           : 0.9288
+
+  yolov8n_cosine (YOLOv8n 余弦退火)
+    mAP@0.5 = 0.7477
+    mAP@0.5:0.95 = 0.4290
+    Precision = 0.7053
+    Recall = 0.7002
+    Model Size = 6.0 MB
+    Per-class AP@0.5:
+      crazing             : 0.3940
+      inclusion           : 0.8053
+      patches             : 0.9053
+      pitted_surface      : 0.7915
+      rolled_in_scale     : 0.6649
+      scratches           : 0.9253
+
+  yolov8n_highres (YOLOv8n 高分辨率)
+    mAP@0.5 = 0.6830
+    mAP@0.5:0.95 = 0.3053
+    Precision = 0.6561
+    Recall = 0.6589
+    Model Size = 6.1 MB
+    Per-class AP@0.5:
+      crazing             : 0.2713
+      inclusion           : 0.7690
+      patches             : 0.8895
+      pitted_surface      : 0.6568
+      rolled_in_scale     : 0.6421
+      scratches           : 0.8694
+
+  yolov8n_aug_mild (YOLOv8n 增强数据+温和在线增强)
+    mAP@0.5 = 0.7339
+    mAP@0.5:0.95 = 0.4091
+    Precision = 0.7045
+    Recall = 0.6998
+    Model Size = 6.0 MB
+    Per-class AP@0.5:
+      crazing             : 0.3704
+      inclusion           : 0.8142
+      patches             : 0.9208
+      pitted_surface      : 0.7577
+      rolled_in_scale     : 0.6427
+      scratches           : 0.8974
+
+
+  最优模型: yolov8s_baseline (mAP@0.5 = 0.7502)
