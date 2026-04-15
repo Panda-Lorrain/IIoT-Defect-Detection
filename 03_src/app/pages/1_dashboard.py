@@ -144,8 +144,8 @@ def show():
             c = colors.get(val, "")
             return f"color: {c};" if c else ""
 
-        styled = display_df.style.applymap(_color_level, subset=["告警级别"])
-        styled = styled.applymap(_color_status, subset=["状态"])
+        styled = display_df.style.map(_color_level, subset=["告警级别"])
+        styled = styled.map(_color_status, subset=["状态"])
         st.dataframe(styled, use_container_width=True, height=350)
     else:
         st.success("当前无告警记录 ✅")

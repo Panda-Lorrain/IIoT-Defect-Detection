@@ -14,6 +14,9 @@ def _find_model_path() -> str:
     candidates = [
         PATHS["model_weights"],
         PATHS["model_weights_win"],
+        # 兼容旧训练输出路径
+        os.path.join(PATHS["project_root"], "02_models", "logs", "yolov8n_baseline", "weights", "best.pt"),
+        os.path.join(PATHS["project_root"], "02_models", "logs", "yolov8n_augmented", "weights", "best.pt"),
         os.path.join(PATHS["project_root"], "yolov8n.pt"),
         os.path.join(PATHS["project_root"], "best.pt"),
     ]
@@ -67,7 +70,7 @@ def predict(image: Image.Image, model=None, conf: float = MODEL_CONFIG["conf_thr
 def _predict_real(image: Image.Image, model, conf: float) -> list:
     """使用真实 YOLO 模型推理"""
     img_array = np.array(image)
-    results = model.predict(img_array, conf=conf, verbose=False)
+    results = model.predict(img_array, conf=conf, verbose=False, workers=0)
 
     detections = []
     for result in results:

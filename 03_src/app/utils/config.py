@@ -12,8 +12,8 @@ WIN_PROJECT_ROOT = "E:/IIoT_Competition"
 
 PATHS = {
     "project_root": _PROJECT_ROOT,
-    "model_weights": os.path.join(_PROJECT_ROOT, "02_models", "logs", "yolov8n_baseline", "weights", "best.pt"),
-    "model_weights_win": os.path.join(WIN_PROJECT_ROOT, "02_models", "logs", "yolov8n_baseline", "weights", "best.pt"),
+    "model_weights": os.path.join(_PROJECT_ROOT, "02_models", "weights", "best.pt"),
+    "model_weights_win": os.path.join(WIN_PROJECT_ROOT, "02_models", "weights", "best.pt"),
     "training_log": os.path.join(_PROJECT_ROOT, "02_models", "logs", "yolov8n_baseline", "results.csv"),
     "val_images": os.path.join(_PROJECT_ROOT, "01_data", "processed", "images", "val"),
     "dataset_config": os.path.join(_PROJECT_ROOT, "02_models", "configs", "dataset.yaml"),
