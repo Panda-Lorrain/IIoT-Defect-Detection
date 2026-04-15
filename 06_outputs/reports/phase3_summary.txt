@@ -1,0 +1,68 @@
+======================================================================
+  Phase 3 优化训练报告 - 2026-04-15 21:17
+======================================================================
+  共 4 个实验
+
+  yolov8s_long (YOLOv8s 长训练 150ep, lr=0.005, 原始数据)
+    mAP@0.5 = 0.7406
+    mAP@0.5:0.95 = 0.4107
+    Precision = 0.7072
+    Recall = 0.7159
+    Model Size = 21.5 MB
+    Time = 91.5 min
+    Per-class AP@0.5:
+      crazing             : 0.4321
+      inclusion           : 0.8209
+      patches             : 0.8858
+      pitted_surface      : 0.7883
+      rolled_in_scale     : 0.6075
+      scratches           : 0.9093
+
+  yolov8n_long (YOLOv8n 长训练 150ep, lr=0.005, 原始数据)
+    mAP@0.5 = 0.7483
+    mAP@0.5:0.95 = 0.4234
+    Precision = 0.6939
+    Recall = 0.7233
+    Model Size = 6.0 MB
+    Time = 55.9 min
+    Per-class AP@0.5:
+      crazing             : 0.3915
+      inclusion           : 0.8187
+      patches             : 0.9163
+      pitted_surface      : 0.8224
+      rolled_in_scale     : 0.6247
+      scratches           : 0.9164
+
+  yolov8s_aug (YOLOv8s 增强数据 150ep, lr=0.005)
+    mAP@0.5 = 0.7544
+    mAP@0.5:0.95 = 0.4214
+    Precision = 0.6985
+    Recall = 0.7257
+    Model Size = 21.5 MB
+    Time = 205.3 min
+    Per-class AP@0.5:
+      crazing             : 0.4183
+      inclusion           : 0.8240
+      patches             : 0.9144
+      pitted_surface      : 0.8044
+      rolled_in_scale     : 0.6616
+      scratches           : 0.9039
+
+  yolov8s_noaug (YOLOv8s 关闭在线增强 150ep, lr=0.005)
+    mAP@0.5 = 0.6327
+    mAP@0.5:0.95 = 0.3080
+    Precision = 0.6288
+    Recall = 0.6062
+    Model Size = 21.5 MB
+    Time = 20.7 min
+    Per-class AP@0.5:
+      crazing             : 0.2656
+      inclusion           : 0.6968
+      patches             : 0.8331
+      pitted_surface      : 0.6177
+      rolled_in_scale     : 0.5522
+      scratches           : 0.8309
+
+
+  最优模型: yolov8s_aug (mAP@0.5 = 0.7544)
+  目标达成: 否，继续优化
